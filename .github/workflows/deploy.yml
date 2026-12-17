@@ -1,4 +1,4 @@
-name: Build and Deploy ASP.NET Core to Somee
+name: CI/CD Deploy Flask to Render
 
 on:
   push:
@@ -7,31 +7,22 @@ on:
 
 jobs:
   build-and-deploy:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          dotnet-version: "8.0.x"
+          python-version: "3.12"
 
-      - name: Restore dependencies
-        run: dotnet restore
+      - name: Install dependencies (CI)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
-      - name: Build project
-        run: dotnet build --configuration Release --no-restore
-
-      - name: Publish project
-        run: dotnet publish --configuration Release --output ./publish --no-build
-
-      - name: Deploy to Somee via FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.SOMEE_FTP_SERVER }}
-          username: ${{ secrets.SOMEE_FTP_USERNAME }}
-          password: ${{ secrets.SOMEE_FTP_PASSWORD }}
-          local-dir: ./publish/
-          server-dir: www.nguyenmanhphong.somee.com/
+      - name: Trigger Deploy to Render (CD)
+        run: |
+          curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
